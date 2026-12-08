@@ -7,8 +7,8 @@ This repo holds the Soroban smart contracts for the three facts that should not 
 | Repo | Role |
 | --- | --- |
 | **stargate-contracts** (this repo) | Soroban contracts: compliance oracle, invoice escrow, 2-of-3 treasury |
-| [stargate-backend](https://github.com/blesship/stargate-backend) | NestJS API and Rust reconciler that reads the Stellar ledger |
-| [stargate-frontend](https://github.com/blesship/stargate-frontend) | Merchant dashboard, hosted checkout, embeddable widget |
+| [stargate-backend](https://github.com/StarGate-xyz/stargate-backend) | NestJS API and Rust reconciler that reads the Stellar ledger |
+| [stargate-frontend](https://github.com/StarGate-xyz/stargate-frontend) | Merchant dashboard, hosted checkout, embeddable widget |
 
 ## Status
 
