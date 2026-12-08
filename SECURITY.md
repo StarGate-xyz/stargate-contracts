@@ -7,4 +7,4 @@ Stargate moves real money. If you find a vulnerability, report it privately:
 
 Please don't open a public issue or pull request for a security problem.
 
-You should get an acknowledgement within 72 hours. These contracts are deployed on testnet only and have not been audited. Do not use them with real funds.
+You should get an acknowledgement within 72 hours. Stargate is pre-release, testnet only, and has not been audited. Do not use it with real funds.
