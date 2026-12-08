@@ -17,10 +17,15 @@ Early and built in the open. What exists today, and what does not:
 | Contract | State |
 | --- | --- |
 | `compliance`: allow/block oracle | **Built, tested, deployed to testnet** |
-| `invoice`: escrow state machine | Not started |
+| `invoice`: invoice lifecycle record | **Built, tested, deployed to testnet** |
 | `treasury`: 2-of-3 settlement | Not started |
 
-**Live on testnet:** compliance contract [`CDL7YB6VKSUX6IAIE2EXIBUIFZIVXEGWEBYZZ62IHPUHPNFAWFM4TOX2`](https://stellar.expert/explorer/testnet/contract/CDL7YB6VKSUX6IAIE2EXIBUIFZIVXEGWEBYZZ62IHPUHPNFAWFM4TOX2)
+**Live on testnet:**
+
+| Contract | ID |
+| --- | --- |
+| compliance | [`CDL7YB6VKSUX6IAIE2EXIBUIFZIVXEGWEBYZZ62IHPUHPNFAWFM4TOX2`](https://stellar.expert/explorer/testnet/contract/CDL7YB6VKSUX6IAIE2EXIBUIFZIVXEGWEBYZZ62IHPUHPNFAWFM4TOX2) |
+| invoice | [`CDR3OLK2N5L2M4QV2VAV7AZ6CBGURVUAEY4XPL46XOSRX2ZBRUSWIP4T`](https://stellar.expert/explorer/testnet/contract/CDR3OLK2N5L2M4QV2VAV7AZ6CBGURVUAEY4XPL46XOSRX2ZBRUSWIP4T) |
 
 ## Stellar features used
 
@@ -48,7 +53,27 @@ The backend calls `is_allowed(payer)` **before** it builds any transaction for a
 
 Error codes: `1 Paused`, `2 NoPendingAdmin`, `3 ExpiryNotInFuture`, `4 AlreadyPaused`, `5 NotPaused`.
 
-The full interface the backend builds against is committed in [`abis/compliance.json`](abis/compliance.json). CI fails if the code and that file disagree.
+## Invoice contract
+
+The on-chain record of each invoice's lifecycle. **It holds no funds.** The payer pays the merchant's muxed address directly. The admin is the reconciler's key: it records each invoice when the API creates it, and attests payment once it has matched the payment on the ledger. Anyone can then check whether an invoice was paid, by which transaction and when, without trusting Stargate's database.
+
+Lifecycle: `Pending` → `Paid` | `Cancelled` | `Expired`. All three end states are final, and invoice ids can't be reused.
+
+| Function | Who | Notes |
+| --- | --- | --- |
+| `create_invoice(id, merchant, amount, expires_at)` | admin | `id` is the API's UUID as 16 bytes. `amount` is in stroops (1 USDC = 10,000,000) and must be > 0. `expires_at` must be in the future |
+| `mark_paid(id, tx_hash, amount_paid)` | admin | Only from `Pending`. `amount_paid` must equal `amount` exactly. Accepted until `expires_at + grace window` |
+| `cancel_invoice(id)` | admin | Only from `Pending` |
+| `batch_expire(ids) -> u32` | **anyone** | Expires listed invoices that are pending and past their grace window. Ids that don't qualify are skipped. At most 50 per call |
+| `get_invoice(id)` / `get_invoice_status(id)` | anyone | |
+| `set_grace_window(secs)` / `get_grace_window()` | admin / anyone | Capped at 3600 s. Covers payments that land just before expiry but are confirmed just after |
+| `transfer_admin` / `accept_admin` / `pause` / `unpause` | admin | Same rules as the compliance contract |
+
+Error codes: `1 Paused`, `2 NoPendingAdmin`, `3 AlreadyPaused`, `4 NotPaused`, `5 InvalidAmount`, `6 ExpiryNotInFuture`, `7 InvoiceExists`, `8 InvoiceNotFound`, `9 NotPending`, `10 InvoiceExpired`, `11 AmountMismatch`, `12 GraceWindowTooLong`, `13 ExpiryOverflow`, `14 BatchTooLarge`.
+
+## ABI snapshots
+
+The full interface the backend builds against is committed in [`abis/`](abis/). CI fails if the code and those files disagree.
 
 ## Run it locally
 
@@ -76,6 +101,9 @@ make build
 stellar contract deploy --network testnet --source-account me \
   --wasm target/wasm32v1-none/release/stargate_compliance.wasm \
   -- --admin $(stellar keys address me)
+stellar contract deploy --network testnet --source-account me \
+  --wasm target/wasm32v1-none/release/stargate_invoice.wasm \
+  -- --admin $(stellar keys address me) --grace_window_secs 60
 ```
 
 Deployed IDs go in `artifacts/addresses.json` (gitignored; see `artifacts/addresses.example.json`). The backend reads contract IDs from environment variables and never hardcodes them, so testnet and mainnet run the same code.
