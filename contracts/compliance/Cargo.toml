@@ -1,0 +1,18 @@
+[package]
+name = "stargate-compliance"
+description = "Admin-managed allow/block oracle consulted before any Stargate payment XDR is built."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
