@@ -1,0 +1,18 @@
+[package]
+name = "stargate-lock"
+description = "Holds a client's payment until the work is approved, the client goes silent, or a dispute is settled. No admin."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

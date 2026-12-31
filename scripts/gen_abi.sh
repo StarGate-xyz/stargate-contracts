@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 
 stellar contract build >/dev/null 2>&1
 
-for wasm in target/wasm32v1-none/release/stargate_*.wasm; do
+for wasm in "${CARGO_TARGET_DIR:-target}"/wasm32v1-none/release/stargate_*.wasm; do
   name="$(basename "$wasm" .wasm)"
   name="${name#stargate_}"
   stellar contract info interface --wasm "$wasm" --output json-formatted > "abis/${name}.json"
