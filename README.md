@@ -1,12 +1,12 @@
 # stargate-contracts
 
-The on-chain layer of **Stargate**, a non-custodial USDC payment processor on Stellar. Merchants issue invoices, payers settle them from their own wallets, and Stargate never holds a key that can move customer funds.
+The on-chain layer of **Stargate**. A client locks the full price of a job before a freelancer starts, and the [`lock` contract](#payment-lock) decides when the money may leave. No key, including ours, can move it any other way. To try the whole product, see the [one-command demo](https://github.com/StarGate-xyz/stargate-backend#try-it-one-command).
 
-This repo holds the Soroban smart contracts for the three facts that should not depend on trusting Stargate's own database: whether a payer may pay, whether an invoice was paid, and whether a settlement was properly approved.
+The contracts hold the facts that should not depend on trusting Stargate's own database: whether a job's money is locked and who it belongs to, whether a payer may pay, and whether an invoice was paid.
 
 | Repo | Role |
 | --- | --- |
-| **stargate-contracts** (this repo) | Soroban contracts: compliance oracle, invoice escrow, 2-of-3 treasury |
+| **stargate-contracts** (this repo) | Soroban contracts: payment lock, compliance oracle, invoice record |
 | [stargate-backend](https://github.com/StarGate-xyz/stargate-backend) | NestJS API and Rust reconciler that reads the Stellar ledger |
 | [stargate-frontend](https://github.com/StarGate-xyz/stargate-frontend) | Merchant dashboard, hosted checkout, embeddable widget |
 
@@ -18,6 +18,7 @@ Early and built in the open. What exists today, and what does not:
 | --- | --- |
 | `compliance`: allow/block oracle | **Built, tested, deployed to testnet** |
 | `invoice`: invoice lifecycle record | **Built, tested, deployed to testnet** |
+| `lock`: holds a client's payment until the work is settled | **Built, tested, deployed to testnet. Unaudited: no real money** |
 | `treasury`: 2-of-3 settlement | Not started |
 
 **Live on testnet:**
@@ -26,6 +27,7 @@ Early and built in the open. What exists today, and what does not:
 | --- | --- |
 | compliance | [`CDL7YB6VKSUX6IAIE2EXIBUIFZIVXEGWEBYZZ62IHPUHPNFAWFM4TOX2`](https://stellar.expert/explorer/testnet/contract/CDL7YB6VKSUX6IAIE2EXIBUIFZIVXEGWEBYZZ62IHPUHPNFAWFM4TOX2) |
 | invoice | [`CDR3OLK2N5L2M4QV2VAV7AZ6CBGURVUAEY4XPL46XOSRX2ZBRUSWIP4T`](https://stellar.expert/explorer/testnet/contract/CDR3OLK2N5L2M4QV2VAV7AZ6CBGURVUAEY4XPL46XOSRX2ZBRUSWIP4T) |
+| lock (at most 1,000 USDC per lock) | [`CCO2IEA63JKH5RN6FUWK7VOEHJSEEEAVASA7DU2D66X2DYMMIAA3CG32`](https://stellar.expert/explorer/testnet/contract/CCO2IEA63JKH5RN6FUWK7VOEHJSEEEAVASA7DU2D66X2DYMMIAA3CG32) |
 
 ## Stellar features used
 
@@ -92,6 +94,37 @@ stellar contract invoke --network testnet --source-account <your-testnet-key> \
   --id CDL7YB6VKSUX6IAIE2EXIBUIFZIVXEGWEBYZZ62IHPUHPNFAWFM4TOX2 \
   -- is_allowed --address <any-G-address>
 ```
+
+## Payment lock
+
+A client locks the full price before work starts. The money can then leave the contract only like this:
+
+| State | Who can act | Result |
+|---|---|---|
+| Any open state | client: `approve(key)` | all to the freelancer |
+| Any open state | freelancer: `refund(key)` | all to the client |
+| Locked | freelancer: `deliver(key)`, before `deliver_by` | starts the review period |
+| Locked | client: `reclaim(key)`, from `deliver_by` | all to the client |
+| Delivered | client: `dispute(key)`, before the review ends | stops the clock |
+| Delivered | **anyone**: `claim(key)`, once the review has ended | all to the freelancer |
+| Disputed | referee: `resolve(key, to_freelancer)`, within 30 days | split as decided |
+| Disputed | **anyone**: `split(key)`, after 30 days | split in half |
+| Settled | **anyone**: `withdraw(key)` | pays a share that couldn't be delivered earlier |
+| Settled | its owner: `withdraw_to(key, owner, to)` | sends their own unpaid share to another address |
+
+`lock(client, terms)` is signed by the client. `terms` is everything both sides agreed: a job id, the freelancer, the referee, the amount, the time to deliver (1 to 60 days) and the time to review (3 to 14 days).
+
+A lock is stored under `key(terms)`, the SHA-256 of those terms. If you work out the key from what you agreed and find a lock there, exactly those terms are locked. Nobody can block a key or fake a lock without locking the full price for that freelancer.
+
+**There is no admin, pause or upgrade.** Nobody can freeze, move or redirect a locked payment, including whoever deployed the contract. The cost is that a bug can't be patched in place, so each lock is capped at the `max_amount` set at deployment.
+
+Things to know before building on it:
+
+- The cap is per lock. The total held by the contract isn't capped.
+- The client must hear about a delivery. Silence for the whole review period pays the freelancer, even if nothing useful was delivered.
+- The referee decides disputes alone, and nobody checks that they agreed to do it. If they stay silent, the money is split in half, which helps whichever side has the weaker case. Choose a referee who will act.
+- **Add a margin to the simulated write limit** (1 KB is plenty). If the side being paid can't receive USDC, its share is kept for `withdraw`. The simulation then leaves the contract's own balance entry out of its estimate, and without a margin the network refuses the call. `scripts/live-testnet.mjs` shows how.
+- `scripts/live-testnet.mjs` runs all of this with real testnet USDC.
 
 ## Deploy your own (testnet)
 
