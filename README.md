@@ -1,12 +1,12 @@
 # stargate-contracts
 
-The on-chain layer of **Stargate**, a non-custodial USDC payment processor on Stellar. Merchants issue invoices, payers settle them from their own wallets, and Stargate never holds a key that can move customer funds.
+The on-chain layer of **Stargate**. A client locks the full price of a job before a freelancer starts, and the [`lock` contract](#payment-lock) decides when the money may leave. No key, including ours, can move it any other way. To try the whole product, see the [one-command demo](https://github.com/StarGate-xyz/stargate-backend#try-it-one-command).
 
-This repo holds the Soroban smart contracts for the three facts that should not depend on trusting Stargate's own database: whether a payer may pay, whether an invoice was paid, and whether a settlement was properly approved.
+The contracts hold the facts that should not depend on trusting Stargate's own database: whether a job's money is locked and who it belongs to, whether a payer may pay, and whether an invoice was paid.
 
 | Repo | Role |
 | --- | --- |
-| **stargate-contracts** (this repo) | Soroban contracts: compliance oracle, invoice escrow, 2-of-3 treasury |
+| **stargate-contracts** (this repo) | Soroban contracts: payment lock, compliance oracle, invoice record |
 | [stargate-backend](https://github.com/StarGate-xyz/stargate-backend) | NestJS API and Rust reconciler that reads the Stellar ledger |
 | [stargate-frontend](https://github.com/StarGate-xyz/stargate-frontend) | Merchant dashboard, hosted checkout, embeddable widget |
 
