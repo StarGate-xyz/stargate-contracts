@@ -1,0 +1,911 @@
+[
+  {
+    "udt_struct_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Lock",
+      "fields": [
+        {
+          "doc": "",
+          "name": "client",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "client_due",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "deliver_by",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "delivered_at",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "disputed_at",
+          "type_": {
+            "option": {
+              "value_type": "u64"
+            }
+          }
+        },
+        {
+          "doc": "Settled but not paid out yet. Zero except when a transfer failed.",
+          "name": "freelancer_due",
+          "type_": "i128"
+        },
+        {
+          "doc": "",
+          "name": "locked_at",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "outcome",
+          "type_": {
+            "udt": {
+              "name": "Reason"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "status",
+          "type_": {
+            "udt": {
+              "name": "LockStatus"
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "terms",
+          "type_": {
+            "udt": {
+              "name": "Terms"
+            }
+          }
+        },
+        {
+          "doc": "The freelancer's share once settled. The client's is the rest.",
+          "name": "to_freelancer",
+          "type_": "i128"
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "One transfer out of the contract.",
+      "lib": "",
+      "name": "Paid",
+      "prefix_topics": [
+        "lock",
+        "paid"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_struct_v0": {
+      "doc": "What both sides agree on before anything is locked.",
+      "lib": "",
+      "name": "Terms",
+      "fields": [
+        {
+          "doc": "Stroops. 1 USDC = 10_000_000.",
+          "name": "amount",
+          "type_": "i128"
+        },
+        {
+          "doc": "Time to deliver, counted from the moment the client locks.",
+          "name": "delivery_secs",
+          "type_": "u64"
+        },
+        {
+          "doc": "",
+          "name": "freelancer",
+          "type_": "address"
+        },
+        {
+          "doc": "Tells apart two jobs with the same terms. The API's job UUID as 16 bytes.",
+          "name": "id",
+          "type_": {
+            "bytes_n": {
+              "n": 16
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "referee",
+          "type_": "address"
+        },
+        {
+          "doc": "Time the client has to object, counted from the delivery.",
+          "name": "review_secs",
+          "type_": "u64"
+        }
+      ]
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Reason",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "Not settled yet.",
+            "name": "Open"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Approved"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The client said nothing during the review period.",
+            "name": "Silence"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Refunded"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "Nothing was delivered in time.",
+            "name": "NotDelivered"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Refereed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "The referee didn't decide in time.",
+            "name": "RefereeSilent"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Locked",
+      "prefix_topics": [
+        "lock",
+        "locked"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "client",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "freelancer",
+          "type_": "address",
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "amount",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "deliver_by",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Settled",
+      "prefix_topics": [
+        "lock",
+        "settled"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "reason",
+          "type_": {
+            "udt": {
+              "name": "Reason"
+            }
+          },
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "to_freelancer",
+          "type_": "i128",
+          "location": "data"
+        },
+        {
+          "doc": "",
+          "name": "to_client",
+          "type_": "i128",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The key a lock with these terms has, whether or not it exists yet.",
+      "name": "key",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "terms",
+          "type_": {
+            "udt": {
+              "name": "Terms"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "bytes_n": {
+            "n": 32
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Disputed",
+      "prefix_topics": [
+        "lock",
+        "disputed"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "referee_ends",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_error_enum_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LockError",
+      "cases": [
+        {
+          "doc": "",
+          "name": "InvalidAmount",
+          "value": 1
+        },
+        {
+          "doc": "",
+          "name": "AmountTooLarge",
+          "value": 2
+        },
+        {
+          "doc": "",
+          "name": "InvalidDelivery",
+          "value": 3
+        },
+        {
+          "doc": "",
+          "name": "InvalidReview",
+          "value": 4
+        },
+        {
+          "doc": "",
+          "name": "PartiesNotDistinct",
+          "value": 5
+        },
+        {
+          "doc": "",
+          "name": "LockExists",
+          "value": 6
+        },
+        {
+          "doc": "",
+          "name": "LockNotFound",
+          "value": 7
+        },
+        {
+          "doc": "The lock isn't in a state that allows this.",
+          "name": "WrongStatus",
+          "value": 8
+        },
+        {
+          "doc": "The deadline for this has passed.",
+          "name": "TooLate",
+          "value": 9
+        },
+        {
+          "doc": "The deadline that allows this hasn't passed yet.",
+          "name": "TooEarly",
+          "value": 10
+        },
+        {
+          "doc": "",
+          "name": "InvalidSplit",
+          "value": 11
+        },
+        {
+          "doc": "",
+          "name": "NothingToWithdraw",
+          "value": 12
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Move the full price from the client into the lock. Returns its key.",
+      "name": "lock",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "client",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "terms",
+          "type_": {
+            "udt": {
+              "name": "Terms"
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "bytes_n": {
+                "n": 32
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "event_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "Delivered",
+      "prefix_topics": [
+        "lock",
+        "delivered"
+      ],
+      "params": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          },
+          "location": "topic_list"
+        },
+        {
+          "doc": "",
+          "name": "review_ends",
+          "type_": "u64",
+          "location": "data"
+        }
+      ],
+      "data_format": "map"
+    }
+  },
+  {
+    "udt_union_v0": {
+      "doc": "",
+      "lib": "",
+      "name": "LockStatus",
+      "cases": [
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Locked"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Delivered"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Disputed"
+          }
+        },
+        {
+          "void_v0": {
+            "doc": "",
+            "name": "Settled"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The review period passed without a word from the client: the freelancer is paid.\\nAnyone can call this, since the money can only go to the freelancer.",
+      "name": "claim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The referee never decided: split in half, so the money can't be stuck. Anyone can\\ncall this.",
+      "name": "split",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "token",
+      "inputs": [],
+      "outputs": [
+        "address"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The freelancer gives the money back.",
+      "name": "refund",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The client is happy. Works at any time before settlement, even during a dispute.",
+      "name": "approve",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The freelancer says the work is done. Starts the client's review period.",
+      "name": "deliver",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The client stops the clock because something is wrong with the delivery.",
+      "name": "dispute",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The client takes the money back because nothing was delivered in time.",
+      "name": "reclaim",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "The referee ends a dispute. The client gets whatever the freelancer doesn't.",
+      "name": "resolve",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "to_freelancer",
+          "type_": "i128"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "get_lock",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": {
+              "udt": {
+                "name": "Lock"
+              }
+            },
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Try again to pay a settled share that couldn't be delivered. Anyone can call this;\\nthe money only goes to whoever it was settled on.",
+      "name": "withdraw",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "max_amount",
+      "inputs": [],
+      "outputs": [
+        "i128"
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "Send your own settled share somewhere else, for when your address can't receive the\\ntoken any more. `owner` is the client or the freelancer, and must sign.",
+      "name": "withdraw_to",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "key",
+          "type_": {
+            "bytes_n": {
+              "n": 32
+            }
+          }
+        },
+        {
+          "doc": "",
+          "name": "owner",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "to",
+          "type_": "address"
+        }
+      ],
+      "outputs": [
+        {
+          "result": {
+            "ok_type": "void",
+            "error_type": {
+              "udt": {
+                "name": "LockError"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "function_v0": {
+      "doc": "",
+      "name": "__constructor",
+      "inputs": [
+        {
+          "doc": "",
+          "name": "token",
+          "type_": "address"
+        },
+        {
+          "doc": "",
+          "name": "max_amount",
+          "type_": "i128"
+        }
+      ],
+      "outputs": []
+    }
+  }
+]

@@ -2,5 +2,6 @@
   "network": "testnet",
   "compliance": "C...",
   "invoice": "C...",
-  "treasury": "C..."
+  "treasury": "C...",
+  "lock": "C..."
 }
