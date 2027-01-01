@@ -1,6 +1,6 @@
 # stargate-contracts
 
-The on-chain layer of **Stargate**. A client locks the full price of a job before a freelancer starts, and the [`lock` contract](#payment-lock) decides when the money may leave. No key, including ours, can move it any other way. To try the whole product, see the [one-command demo](https://github.com/StarGate-xyz/stargate-backend#try-it-one-command).
+The on-chain layer of **Stargate**. It is for independent tutors: a student locks the full fee for a course before the first lesson, and the [`lock` contract](#payment-lock) decides when the money may leave. No key, including ours, can move it any other way. To try the whole product, see the [one-command demo](https://github.com/StarGate-xyz/stargate-backend#try-it-one-command).
 
 The contracts hold the facts that should not depend on trusting Stargate's own database: whether a job's money is locked and who it belongs to, whether a payer may pay, and whether an invoice was paid.
 
@@ -8,7 +8,7 @@ The contracts hold the facts that should not depend on trusting Stargate's own d
 | --- | --- |
 | **stargate-contracts** (this repo) | Soroban contracts: payment lock, compliance oracle, invoice record |
 | [stargate-backend](https://github.com/StarGate-xyz/stargate-backend) | NestJS API and Rust reconciler that reads the Stellar ledger |
-| [stargate-frontend](https://github.com/StarGate-xyz/stargate-frontend) | Merchant dashboard, hosted checkout, embeddable widget |
+| [stargate-frontend](https://github.com/StarGate-xyz/stargate-frontend) | Web app for tutors and students |
 
 ## Status
 
@@ -18,7 +18,7 @@ Early and built in the open. What exists today, and what does not:
 | --- | --- |
 | `compliance`: allow/block oracle | **Built, tested, deployed to testnet** |
 | `invoice`: invoice lifecycle record | **Built, tested, deployed to testnet** |
-| `lock`: holds a client's payment until the work is settled | **Built, tested, deployed to testnet. Unaudited: no real money** |
+| `lock`: holds a student's fee until the lessons are settled | **Built, tested, deployed to testnet. Unaudited: no real money** |
 | `treasury`: 2-of-3 settlement | Not started |
 
 **Live on testnet:**
@@ -97,7 +97,9 @@ stellar contract invoke --network testnet --source-account <your-testnet-key> \
 
 ## Payment lock
 
-A client locks the full price before work starts. The money can then leave the contract only like this:
+In the contract, `freelancer` is the tutor, `client` is the student or whoever pays, and a delivery is the tutor saying the lessons are finished. The names come from the first version. They are part of the deployed contract and of each lock's key, so they stay.
+
+The client locks the full price before any lesson. The money can then leave the contract only like this:
 
 | State | Who can act | Result |
 |---|---|---|
@@ -121,7 +123,7 @@ A lock is stored under `key(terms)`, the SHA-256 of those terms. If you work out
 Things to know before building on it:
 
 - The cap is per lock. The total held by the contract isn't capped.
-- The client must hear about a delivery. Silence for the whole review period pays the freelancer, even if nothing useful was delivered.
+- The client must hear about a delivery. Silence for the whole review period pays the freelancer, even if the lessons never happened.
 - The referee decides disputes alone, and nobody checks that they agreed to do it. If they stay silent, the money is split in half, which helps whichever side has the weaker case. Choose a referee who will act.
 - **Add a margin to the simulated write limit** (1 KB is plenty). If the side being paid can't receive USDC, its share is kept for `withdraw`. The simulation then leaves the contract's own balance entry out of its estimate, and without a margin the network refuses the call. `scripts/live-testnet.mjs` shows how.
 - `scripts/live-testnet.mjs` runs all of this with real testnet USDC.
